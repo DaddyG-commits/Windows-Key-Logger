@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # KeyLogger
 
 A robust and lightweight keylogging application designed for monitoring and logging keystrokes on Windows systems. This project is intended for **educational purposes only** and should be used responsibly and ethically, with explicit consent from all parties involved.
@@ -196,3 +197,6 @@ This software is provided for **educational and research purposes only**. Unauth
 ---
 
 *For feedback or inquiries, please open an issue on GitHub or contact the maintainer.*
+=======
+# Windows-Key-Logger
+>>>>>>> 3ee3188ff1bc41c6454d0ff0fa824a89917e4ede
