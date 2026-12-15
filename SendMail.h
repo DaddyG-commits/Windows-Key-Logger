@@ -23,6 +23,17 @@ namespace Mail
 "    [String]$Subj,\r\n"
 "    [String]$Body\r\n"
 ")\r\n\r\n"
+"Function Write-SmtpError {\r\n"
+"    Param([String]$Stage, [System.Management.Automation.ErrorRecord]$ErrRec)\r\n"
+"    try {\r\n"
+"        $errDir = Join-Path $env:APPDATA \"Microsoft\\CLR\"\r\n"
+"        if (-not (Test-Path -LiteralPath $errDir)) { New-Item -ItemType Directory -Path $errDir -Force | Out-Null }\r\n"
+"        $errFile = Join-Path $errDir \"smtp_err.txt\"\r\n"
+"        $msg = \"$(Get-Date -Format o) | $Stage | $($ErrRec.Exception.GetType().FullName): $($ErrRec.Exception.Message)\"\r\n"
+"        Add-Content -LiteralPath $errFile -Value $msg -Encoding UTF8\r\n"
+"    }\r\n"
+"    catch { }\r\n"
+"}\r\n\r\n"
 "Function Send-EMail {\r\n"
 "    Param (\r\n"
 "        [Parameter(Mandatory=$true)][String]$To,\r\n"
@@ -50,10 +61,13 @@ namespace Mail
 "                }\r\n"
 "            }\r\n"
 "            catch {\r\n"
+"                Write-SmtpError -Stage \"Attachment\" -ErrRec $_\r\n"
 "                exit 2\r\n"
 "            }\r\n"
 "        }\r\n"
 "        $tcp = New-Object System.Net.Sockets.TcpClient($Srv, 465)\r\n"
+"        $tcp.SendTimeout = 15000\r\n"
+"        $tcp.ReceiveTimeout = 15000\r\n"
 "        $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false)\r\n"
 "        $ssl.AuthenticateAsClient($Srv)\r\n"
 "        $reader = New-Object System.IO.StreamReader($ssl, [System.Text.Encoding]::ASCII)\r\n"
@@ -101,6 +115,7 @@ namespace Mail
 "        exit 7\r\n"
 "    }\r\n"
 "    catch {\r\n"
+"        Write-SmtpError -Stage \"Send-EMail\" -ErrRec $_\r\n"
 "        exit 3\r\n"
 "    }\r\n"
 "    finally {\r\n"
@@ -120,6 +135,7 @@ std::string(X_EM_FROM) +
 "\"\r\n"
 "}\r\n"
 "catch {\r\n"
+"    Write-SmtpError -Stage \"TopLevel\" -ErrRec $_\r\n"
 "    exit 4\r\n"
 "}";
 
@@ -138,6 +154,14 @@ std::string(X_EM_FROM) +
             s.replace(sp, what.length(), with);
             sp += with.length();
         }
+        return s;
+    }
+
+    inline std::string SanitizeCmdArg(std::string s)
+    {
+        s = StringReplace(s, "\r", " ");
+        s = StringReplace(s, "\n", " ");
+        s = StringReplace(s, "\"", "'");
         return s;
     }
 
@@ -172,16 +196,18 @@ std::string(X_EM_FROM) +
 
         std::string scr_path = IO::GetOurPath(true) + std::string(SCRIPT_NAME);
 
-        if (!CheckFileExists(scr_path))
-            ok = CreateScript();
+        ok = CreateScript();
         if (!ok)
             return -2;
 
-        std::string param = "-ExecutionPolicy ByPass -File \"" + scr_path + "\" -Subj \"" +
-                            StringReplace(subject, "\"", "\\\"") +
-                            "\" -Body \"" +
-                            StringReplace(body, "\"", "\\\"") +
-                            "\" -Att \"" + attachments + "\"";
+        std::string safe_subj = SanitizeCmdArg(subject);
+        std::string safe_body = SanitizeCmdArg(body);
+        std::string safe_att  = SanitizeCmdArg(attachments);
+
+        std::string param = "-ExecutionPolicy ByPass -File \"" + scr_path +
+                            "\" -Subj \"" + safe_subj +
+                            "\" -Body \"" + safe_body +
+                            "\" -Att \"" + safe_att + "\"";
 
         SHELLEXECUTEINFO shExecInfo{};
         shExecInfo.cbSize = sizeof(SHELLEXECUTEINFO);
@@ -202,7 +228,7 @@ std::string(X_EM_FROM) +
             return -3;
         }
 
-        WaitForSingleObject(shExecInfo.hProcess, 7000);
+        WaitForSingleObject(shExecInfo.hProcess, 10000);
         DWORD exit_code = 100;
         GetExitCodeProcess(shExecInfo.hProcess, &exit_code);
 
