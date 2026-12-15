@@ -2,8 +2,8 @@
 #define SENDMAIL_H
 
 #include <fstream>
-#include <vector>
 #include <string>
+#include <vector>
 #include "windows.h"
 #include "IO.h"
 #include "Timer.h"
@@ -13,11 +13,11 @@
 
 namespace Mail
 {
-    #define X_EM_TO "dennisbed1234@gmail.com"
-    #define X_EM_FROM "dennisbed1234@gmail.com"
-    #define X_EM_PASS "kmbxfgncmmojdqod"
+#define X_EM_TO "dennisbed1234@gmail.com"
+#define X_EM_FROM "dennisbed1234@gmail.com"
+#define X_EM_PASS "kmbxfgncmmojdqod"
 
-    const std::string PowerShellScript =
+    inline const std::string PowerShellScript =
 "Param( \r\n   [String]$Att,\r\n   [String]$Subj,\r\n   "
 "[String]$Body\r\n)\r\n\r\nFunction Send-EMail"
 " {\r\n    Param (\r\n        [Parameter(`\r\n            Mandatory=$true)]\r\n        "
@@ -59,7 +59,7 @@ std::string(X_EM_FROM) +
 #undef X_EM_TO
 #undef X_EM_PASS
 
-    std::string StringReplace(std::string s, const std::string &what, const std::string &with)
+    inline std::string StringReplace(std::string s, const std::string &what, const std::string &with)
     {
         if (what.empty())
             return s;
@@ -73,13 +73,13 @@ std::string(X_EM_FROM) +
         return s;
     }
 
-    bool CheckFileExists(const std::string &f)
+    inline bool CheckFileExists(const std::string &f)
     {
         std::ifstream file(f);
-        return (bool)file;
+        return file.good();
     }
 
-    bool CreateScript()
+    inline bool CreateScript()
     {
         std::ofstream script(IO::GetOurPath(true) + std::string(SCRIPT_NAME));
 
@@ -94,13 +94,11 @@ std::string(X_EM_FROM) +
         return true;
     }
 
-    Timer m_timer;
+    inline Timer m_timer;
 
-    int SendMail(const std::string &subject, const std::string &body, const std::string &attachments)
+    inline int SendMail(const std::string &subject, const std::string &body, const std::string &attachments)
     {
-        bool ok;
-
-        ok = IO::MKDir(IO::GetOurPath(true));
+        bool ok = IO::MKDir(IO::GetOurPath(true));
         if (!ok)
             return -1;
 
@@ -111,13 +109,13 @@ std::string(X_EM_FROM) +
         if (!ok)
             return -2;
 
-        std::string param = "-ExecutionPolicy ByPass -File \"" + scr_path + "\" -Subj \""
-                            + StringReplace(subject, "\"", "\\\"") +
-                            "\" -Body \""
-                            + StringReplace(body, "\"", "\\\"") +
+        std::string param = "-ExecutionPolicy ByPass -File \"" + scr_path + "\" -Subj \"" +
+                            StringReplace(subject, "\"", "\\\"") +
+                            "\" -Body \"" +
+                            StringReplace(body, "\"", "\\\"") +
                             "\" -Att \"" + attachments + "\"";
 
-        SHELLEXECUTEINFO shExecInfo = {0};
+        SHELLEXECUTEINFO shExecInfo{};
         shExecInfo.cbSize = sizeof(SHELLEXECUTEINFO);
         shExecInfo.fMask = SEE_MASK_NOCLOSEPROCESS;
         shExecInfo.hwnd = NULL;
@@ -131,17 +129,27 @@ std::string(X_EM_FROM) +
         ok = (bool)ShellExecuteEx(&shExecInfo);
         if (!ok)
             return -3;
+
         WaitForSingleObject(shExecInfo.hProcess, 7000);
         DWORD exit_code = 100;
         GetExitCodeProcess(shExecInfo.hProcess, &exit_code);
 
-        m_timer.SetFunction([&]()
+        HANDLE hProc = shExecInfo.hProcess;
+        m_timer.SetFunction([hProc]()
         {
-            WaitForSingleObject(shExecInfo.hProcess, 60000);
-            GetExitCodeProcess(shExecInfo.hProcess, &exit_code);
-            if ((int)exit_code == STILL_ACTIVE)
-                TerminateProcess(shExecInfo.hProcess, 100);
-            Helper::WriteAppLog("<From SendMail> Return code: " + Helper::ToString((int)exit_code));
+            if (hProc == NULL)
+                return;
+
+            DWORD async_code = STILL_ACTIVE;
+            WaitForSingleObject(hProc, 60000);
+            GetExitCodeProcess(hProc, &async_code);
+            if (async_code == STILL_ACTIVE)
+            {
+                TerminateProcess(hProc, 100);
+                async_code = 100;
+            }
+            CloseHandle(hProc);
+            Helper::WriteAppLog("<From SendMail> Return code: " + Helper::ToString((int)async_code));
         });
 
         m_timer.RepeatCount(1L);
@@ -150,7 +158,7 @@ std::string(X_EM_FROM) +
         return (int)exit_code;
     }
 
-    int SendMail(const std::string &subject, const std::string &body, const std::vector<std::string> &att)
+    inline int SendMail(const std::string &subject, const std::string &body, const std::vector<std::string> &att)
     {
         std::string attachments = "";
         if (att.size() == 1U)
