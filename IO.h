@@ -11,7 +11,7 @@
 
 namespace IO
 {
-    std::string GetOurPath(const bool append_separator = false)
+    inline std::string GetOurPath(const bool append_separator = false)
     {
         const char *appdata_env = std::getenv("APPDATA");
         std::string appdata_dir = appdata_env ? std::string(appdata_env) : ".";
@@ -19,19 +19,34 @@ namespace IO
         return full + (append_separator ? "\\" : "");
     }
 
-    bool MkOneDr(const std::string &path)
+    inline bool MkOneDr(const std::string &path)
     {
         return (bool)CreateDirectoryA(path.c_str(), NULL) ||
                GetLastError() == ERROR_ALREADY_EXISTS;
     }
 
-    bool MKDir(std::string path)
+    inline bool MKDir(std::string path)
     {
         if (path.empty())
             return false;
 
-        std::string current;
-        for (size_t i = 0; i < path.size(); ++i)
+        size_t start_idx = 0;
+        if (path.size() >= 2 &&
+            ((path[0] == '\\' && path[1] == '\\') || (path[0] == '/' && path[1] == '/')))
+        {
+            // Skip UNC server and share segments (\\server\share\)
+            size_t slash_count = 0;
+            start_idx = 2;
+            while (start_idx < path.size() && slash_count < 2)
+            {
+                if (path[start_idx] == '\\' || path[start_idx] == '/')
+                    ++slash_count;
+                ++start_idx;
+            }
+        }
+
+        std::string current = path.substr(0, start_idx);
+        for (size_t i = start_idx; i < path.size(); ++i)
         {
             char c = path[i];
             current += c;
@@ -59,7 +74,7 @@ namespace IO
     }
 
     template <class T>
-    std::string WriteLog(const T &t)
+    inline std::string WriteLog(const T &t)
     {
         std::string path = GetOurPath(true);
         if (!MKDir(path))
