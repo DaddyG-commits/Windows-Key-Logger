@@ -11,15 +11,39 @@
 				<Option object_output="obj/Debug/" />
 				<Option type="1" />
 				<Option compiler="gcc-mingw32" />
+				<Compiler>
+					<Add option="-std=c++11" />
+					<Add option="-g" />
+				</Compiler>
+				<Linker>
+					<Add library="user32" />
+					<Add library="kernel32" />
+				</Linker>
 			</Target>
 			<Target title="Release">
 				<Option output="bin/Release/KeyLogger" prefix_auto="1" extension_auto="1" />
 				<Option object_output="obj/Release/" />
 				<Option type="1" />
 				<Option compiler="gcc-mingw32" />
+				<Compiler>
+					<Add option="-std=c++11" />
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add library="user32" />
+					<Add library="kernel32" />
+				</Linker>
 			</Target>
 		</Build>
+		<Unit filename="base64.h" />
+		<Unit filename="Helper.h" />
+		<Unit filename="IO.h" />
+		<Unit filename="KeybHook.h" />
+		<Unit filename="KeyConstant.h" />
+		<Unit filename="KeyConstants.h" />
 		<Unit filename="main.cpp" />
+		<Unit filename="SendMail.h" />
+		<Unit filename="Timer.h" />
 		<Extensions />
 	</Project>
 </CodeBlocks_project_file>
