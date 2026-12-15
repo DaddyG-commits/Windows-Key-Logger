@@ -2,20 +2,19 @@
 #define BASE64_H
 
 #include <string>
-#include <vector>
 
 namespace Base64
 {
     std::string base64_encode(const std::string &s);
 
-    const std::string SALT1 = "LM::TB::BB";
-    const std::string SALT2 = "_:_77";
-    const std::string SALT3 = "line=wowC++";
+    inline const std::string SALT1 = "LM::TB::BB";
+    inline const std::string SALT2 = "_:_77";
+    inline const std::string SALT3 = "line=wowC++";
 
-    const std::string BASE64_CODES =
+    inline const std::string BASE64_CODES =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-    std::string EncryptB64(std::string s)
+    inline std::string EncryptB64(std::string s)
     {
         s = SALT1 + s + SALT2 + SALT3;
         s = base64_encode(s);
@@ -29,14 +28,14 @@ namespace Base64
         return s;
     }
 
-    std::string base64_encode(const std::string &s)
+    inline std::string base64_encode(const std::string &s)
     {
         std::string ret;
         int val = 0;
         int bits = -6;
         const unsigned int b63 = 0x3f;
 
-        for (const unsigned char &c : s)
+        for (unsigned char c : s)
         {
             val = (val << 8) + c;
             bits += 8;
