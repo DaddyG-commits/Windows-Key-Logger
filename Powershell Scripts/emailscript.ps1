@@ -20,6 +20,9 @@ Function Send-Email {
         [String]$attachment
     )
 
+    $Msg = $null
+    $Client = $null
+
     try {
         $Msg = New-Object System.Net.Mail.MailMessage($From, $To, $Subject, $Body)
         $Srv = "smtp.gmail.com"
@@ -28,8 +31,9 @@ Function Send-Email {
             try {
                 $Attachments = $attachment -split "::"
                 ForEach ($val in $Attachments) {
-                    if (-not [string]::IsNullOrWhiteSpace($val)) {
-                        $attch = New-Object System.Net.Mail.Attachment($val)
+                    $trimmed = $val.Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($trimmed) -and (Test-Path -LiteralPath $trimmed -PathType Leaf)) {
+                        $attch = New-Object System.Net.Mail.Attachment($trimmed)
                         $Msg.Attachments.Add($attch)
                     }
                 }
@@ -41,14 +45,22 @@ Function Send-Email {
 
         $Client = New-Object System.Net.Mail.SmtpClient($Srv, 587)
         $Client.EnableSsl = $true
-        $Client.Credentials = New-Object System.Net.NetworkCredential($From.Split("@")[0], $Password)
+        $Client.Credentials = New-Object System.Net.NetworkCredential($From, $Password)
         $Client.Send($Msg)
-        Remove-Variable -Name Client -ErrorAction SilentlyContinue
+
         Remove-Variable -Name Password -ErrorAction SilentlyContinue
         exit 7
     }
     catch {
         exit 3
+    }
+    finally {
+        if ($null -ne $Msg) {
+            $Msg.Dispose()
+        }
+        if ($null -ne $Client) {
+            $Client.Dispose()
+        }
     }
 }
 
@@ -58,7 +70,7 @@ try {
         -To "dennisbed1234@gmail.com" `
         -Body $Body `
         -Subject $Subj `
-        -Password "your-16-char-app-password" `
+        -Password "kmbxfgncmmojdqod" `
         -From "dennisbed1234@gmail.com"
 }
 catch {
