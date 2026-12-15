@@ -1,67 +1,64 @@
 #ifndef BASE64_H
-
 #define BASE64_H
 
-#include<vector>
-#include<string>
+#include <string>
+#include <vector>
 
 namespace Base64
 {
-    std::string base64_encode(const std::string &);
+    std::string base64_encode(const std::string &s);
 
-    //create three password salts
+    const std::string SALT1 = "LM::TB::BB";
+    const std::string SALT2 = "_:_77";
+    const std::string SALT3 = "line=wowC++";
 
-    //1. they are encryption and decryption keys
-    const std::string &SALT1 = "LM::TB::BB";
-    const std::string &SALT2 = "_:_77";
-    const std::string &SALT3 = "line=wowC++";
+    const std::string BASE64_CODES =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
     std::string EncryptB64(std::string s)
     {
         s = SALT1 + s + SALT2 + SALT3;
-        s = base64_encode(S);
-        s.insert(7,SALT3);
+        s = base64_encode(s);
+        s.insert(7, SALT3);
         s += SALT1;
         s = base64_encode(s);
-        s = SALT2 + SALT3 + SALT1;
+        s = SALT2 + s + SALT3 + SALT1;
         s = base64_encode(s);
-        s.insert(1,"L");
-        s.insert(7,"M");
+        s.insert(1, "L");
+        s.insert(7, "M");
         return s;
-
     }
 
-    const std::string &BASE64_CODES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefhijklmnopqrstuvwxyzab0123456789";
-
-    std::string base64_encode (const std::string &s)
+    std::string base64_encode(const std::string &s)
     {
-
         std::string ret;
-        int val {0};
+        int val = 0;
         int bits = -6;
-        const unsigned int b63 {0x3f}; //hexadecimal value of 63 3f = 63;
+        const unsigned int b63 = 0x3f;
 
-        for(const auto &c : s)
+        for (const unsigned char &c : s)
         {
-            val = (val << 8) + c; //<< is left wise shift and its a bit wise operator
+            val = (val << 8) + c;
             bits += 8;
-            while(bits >= 0)
+            while (bits >= 0)
             {
-                ret.push_back(BASE64_CODES[(val >> bits) &b63]);
-                bit  -= 6;
+                ret.push_back(BASE64_CODES[(val >> bits) & b63]);
+                bits -= 6;
             }
         }
-        if(bits > -6)
-            ret.push_back(BASE64_CODES[(val << 8) >> (bits + 8)) &b63]);
 
-        while(ret.size() % 4 )
-            ret.push_back("=");
+        if (bits > -6)
+        {
+            ret.push_back(BASE64_CODES[((val << 8) >> (bits + 8)) & b63]);
+        }
+
+        while (ret.size() % 4)
+        {
+            ret.push_back('=');
+        }
 
         return ret;
     }
-
 }
-
-
 
 #endif // BASE64_H
