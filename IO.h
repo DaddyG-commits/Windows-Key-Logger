@@ -76,8 +76,13 @@ namespace IO
 
             std::ostringstream s;
             s << "[" << dt.GetDateTimeString() << "]" << std::endl << t << std::endl;
+
+#ifdef PLAIN_TEXT_LOGS
+            file << s.str();
+#else
             std::string data = Base64::EncryptB64(s.str());
             file << data;
+#endif
             if (!file)
                 return "";
 
