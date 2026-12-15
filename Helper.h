@@ -73,7 +73,7 @@ namespace Helper
         return s.str();
     }
 
-    void WriteAppLog(const std::string &s)
+    inline void WriteAppLog(const std::string &s)
     {
         std::ofstream file("AppLog.txt", std::ios::app);
         file << "[" << DateTime().GetDateTimeString() << "]"
